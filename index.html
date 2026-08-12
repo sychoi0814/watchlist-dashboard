@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 관심종목 대시보드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <p id="today-date" class="date"></p>
+      <h1 id="greeting" class="greeting"></h1>
+      <nav class="main-nav">
+        <button class="nav-btn active" data-tab="watchlist"><span class="nav-icon" aria-hidden="true">●</span>관심종목</button>
+        <button class="nav-btn" data-tab="memo"><span class="nav-icon" aria-hidden="true">●</span>메모</button>
+        <button class="nav-btn" data-tab="checklist"><span class="nav-icon" aria-hidden="true">●</span>체크리스트</button>
+        <button class="nav-btn" data-tab="customers"><span class="nav-icon" aria-hidden="true">●</span>고객관리</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="tab-watchlist" class="panel tab active area-watchlist">
+      <h2>관심종목</h2>
+      <div class="api-key-row">
+        <label for="stock-api-key-input">Alpha Vantage API 키</label>
+        <input type="text" id="stock-api-key-input" placeholder="시세 조회용 API 키를 입력하세요" autocomplete="off">
+        <a href="https://www.alphavantage.co/support/#api-key" target="_blank" rel="noopener" class="api-key-link">무료 발급</a>
+      </div>
+      <form id="watchlist-form" class="inline-form">
+        <input type="text" id="watchlist-input" placeholder="종목명을 입력하세요" autocomplete="off" required>
+        <button type="submit">추가</button>
+      </form>
+      <ul id="watchlist-list" class="card-list"></ul>
+    </section>
+
+    <section id="tab-memo" class="panel tab memo-panel area-memo">
+      <h2>메모</h2>
+      <div id="memo-board" class="memo-board">
+        <div class="memo-note memo-input-box">
+          <textarea id="memo-input" placeholder="메모 내용을 입력하세요..."></textarea>
+          <button type="button" id="memo-save-btn">입력</button>
+        </div>
+        <div id="memo-notes-list" class="memo-notes-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-checklist" class="panel tab area-checklist">
+      <h2>오늘의 체크리스트</h2>
+      <form id="checklist-form" class="inline-form">
+        <input type="text" id="checklist-input" placeholder="할 일을 입력하세요" autocomplete="off" required>
+        <button type="submit">추가</button>
+      </form>
+      <ul id="checklist-list" class="check-list"></ul>
+    </section>
+
+    <section id="tab-customers" class="panel tab customer-panel area-customers">
+      <h2>고객관리</h2>
+      <form id="customer-form" class="customer-form">
+        <div class="form-row">
+          <label for="customer-name">고객명</label>
+          <input type="text" id="customer-name" placeholder="예: 홍길동" autocomplete="off" required>
+        </div>
+        <div class="form-row">
+          <label for="customer-birthday">생일</label>
+          <input type="date" id="customer-birthday" required>
+        </div>
+        <div class="form-row">
+          <label for="customer-phone">연락처</label>
+          <input type="text" id="customer-phone" placeholder="예: 010-1234-5678" autocomplete="off">
+        </div>
+        <div class="form-row">
+          <label for="customer-aum">관리자산 (억원)</label>
+          <input type="number" id="customer-aum" placeholder="예: 12" step="0.1" min="0">
+        </div>
+        <div class="form-row">
+          <label for="customer-memo">메모</label>
+          <input type="text" id="customer-memo" placeholder="예: 채권 선호, 매월 1주 상담" autocomplete="off">
+        </div>
+        <button type="submit">고객 등록</button>
+      </form>
+
+      <p id="customer-summary" class="customer-summary"></p>
+      <ul id="customer-list" class="customer-list"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
