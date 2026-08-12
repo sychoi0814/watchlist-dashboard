@@ -19,11 +19,6 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 const STOCK_QUOTE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/stock-quote`;
 const STOCK_SEARCH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/stock-search`;
 
-const MEMO_KEY = "memo_notes";
-const CHECKLIST_KEY = "checklist_items";
-const CUSTOMER_KEY = "customers";
-const CONSULTATION_KEY = "consultation_logs";
-
 const RISK_PROFILES = ["안정형", "안정추구형", "위험중립형", "적극투자형", "공격투자형"];
 
 const INVESTMENT_PRODUCTS = [
@@ -42,7 +37,184 @@ const INVESTMENT_PRODUCTS = [
   { name: "DLS/DLB (파생결합증권)", category: "파생결합증권", riskLevel: 5 },
 ];
 
-function renderDateAndGreeting() {
+/* ---------- Auth ---------- */
+
+const authScreenEl = document.getElementById("auth-screen");
+const appRootEl = document.getElementById("app-root");
+const authForm = document.getElementById("auth-form");
+const authEmailInput = document.getElementById("auth-email");
+const authPasswordInput = document.getElementById("auth-password");
+const authMessageEl = document.getElementById("auth-message");
+const authToggleBtn = document.getElementById("auth-toggle-btn");
+const logoutBtn = document.getElementById("logout-btn");
+
+const signupModalOverlay = document.getElementById("signup-modal-overlay");
+const signupModalCloseBtn = document.getElementById("signup-modal-close-btn");
+const signupForm = document.getElementById("signup-form");
+const signupNameInput = document.getElementById("signup-name");
+const signupBranchInput = document.getElementById("signup-branch");
+const signupEmailInput = document.getElementById("signup-email");
+const signupPasswordInput = document.getElementById("signup-password");
+const signupMessageEl = document.getElementById("signup-message");
+
+let appInitialized = false;
+
+function openSignupModal() {
+  signupForm.reset();
+  signupMessageEl.textContent = "";
+  signupModalOverlay.classList.remove("hidden");
+  signupEmailInput.focus();
+}
+
+function closeSignupModal() {
+  signupModalOverlay.classList.add("hidden");
+}
+
+authToggleBtn.addEventListener("click", openSignupModal);
+signupModalCloseBtn.addEventListener("click", closeSignupModal);
+
+signupModalOverlay.addEventListener("click", (e) => {
+  if (e.target === signupModalOverlay) closeSignupModal();
+});
+
+const infoModalOverlay = document.getElementById("info-modal-overlay");
+const infoModalMessageEl = document.getElementById("info-modal-message");
+const infoModalCloseBtn = document.getElementById("info-modal-close-btn");
+const infoModalOkBtn = document.getElementById("info-modal-ok-btn");
+
+function showInfoModal(message) {
+  infoModalMessageEl.textContent = message;
+  infoModalOverlay.classList.remove("hidden");
+}
+
+function closeInfoModal() {
+  infoModalOverlay.classList.add("hidden");
+}
+
+infoModalCloseBtn.addEventListener("click", closeInfoModal);
+infoModalOkBtn.addEventListener("click", closeInfoModal);
+
+infoModalOverlay.addEventListener("click", (e) => {
+  if (e.target === infoModalOverlay) closeInfoModal();
+});
+
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  authMessageEl.textContent = "";
+
+  const email = authEmailInput.value.trim();
+  const password = authPasswordInput.value;
+
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    authMessageEl.textContent = error.message;
+  }
+});
+
+signupForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  signupMessageEl.textContent = "";
+
+  const email = signupEmailInput.value.trim();
+  const password = signupPasswordInput.value;
+  const name = signupNameInput.value.trim();
+  const branch = signupBranchInput.value.trim();
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email,
+    password,
+    options: { data: { name, branch } },
+  });
+
+  if (error) {
+    signupMessageEl.textContent = error.message;
+    return;
+  }
+
+  closeSignupModal();
+
+  if (!data.session) {
+    showInfoModal("입력하신 이메일 주소로 인증 메일을 보냈습니다.\n이메일 확인 후 로그인해주세요.");
+  }
+});
+
+logoutBtn.addEventListener("click", async () => {
+  await supabaseClient.auth.signOut();
+});
+
+const profileSettingsBtn = document.getElementById("profile-settings-btn");
+const profileModalOverlay = document.getElementById("profile-modal-overlay");
+const profileModalCloseBtn = document.getElementById("profile-modal-close-btn");
+const profileForm = document.getElementById("profile-form");
+const profileNameInput = document.getElementById("profile-name");
+const profileBranchInput = document.getElementById("profile-branch");
+const profileMessageEl = document.getElementById("profile-message");
+
+async function openProfileModal() {
+  profileMessageEl.textContent = "";
+  const { data } = await supabaseClient.auth.getUser();
+  profileNameInput.value = data?.user?.user_metadata?.name || "";
+  profileBranchInput.value = data?.user?.user_metadata?.branch || "";
+  profileModalOverlay.classList.remove("hidden");
+}
+
+function closeProfileModal() {
+  profileModalOverlay.classList.add("hidden");
+}
+
+profileSettingsBtn.addEventListener("click", openProfileModal);
+profileModalCloseBtn.addEventListener("click", closeProfileModal);
+
+profileModalOverlay.addEventListener("click", (e) => {
+  if (e.target === profileModalOverlay) closeProfileModal();
+});
+
+profileForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = profileNameInput.value.trim();
+  const branch = profileBranchInput.value.trim();
+
+  const { error } = await supabaseClient.auth.updateUser({ data: { name, branch } });
+
+  if (error) {
+    profileMessageEl.textContent = error.message;
+    return;
+  }
+
+  closeProfileModal();
+  renderDateAndGreeting();
+});
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  if (session) {
+    authScreenEl.classList.add("hidden");
+    appRootEl.classList.remove("hidden");
+    if (!appInitialized) {
+      appInitialized = true;
+      initApp();
+    }
+  } else {
+    appInitialized = false;
+    activeConsultationCustomerId = null;
+    calendarYear = todayForCalendar.getFullYear();
+    calendarMonth = todayForCalendar.getMonth();
+    appRootEl.classList.add("hidden");
+    authScreenEl.classList.remove("hidden");
+    authForm.reset();
+  }
+});
+
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) {
+    location.reload();
+  }
+});
+
+/* ---------- Greeting / today agenda ---------- */
+
+async function renderDateAndGreeting() {
   const now = new Date();
   const days = ["일", "월", "화", "수", "목", "금", "토"];
   const dateText = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]})`;
@@ -53,28 +225,30 @@ function renderDateAndGreeting() {
   else if (hour < 18) greetingText = "활기찬 오후 보내세요!";
   else greetingText = "오늘 하루도 수고하셨습니다!";
 
+  const { data } = await supabaseClient.auth.getUser();
+  const name = data?.user?.user_metadata?.name;
+  if (name) greetingText = `${name}님, ${greetingText}`;
+
   document.getElementById("today-date").textContent = dateText;
   document.getElementById("greeting").textContent = greetingText;
 }
 
-function renderTodayAgenda() {
+async function renderTodayAgenda() {
   const now = new Date();
   const todayKey = formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
-  const todos = loadChecklistData()[todayKey] || [];
-  const incomplete = todos.filter((t) => !t.done).length;
+
+  const { data: todos } = await supabaseClient
+    .from("todos")
+    .select("done")
+    .eq("date", todayKey);
+
+  const incomplete = (todos || []).filter((t) => !t.done).length;
 
   document.getElementById("today-agenda").textContent =
     incomplete > 0 ? `중요 일정이 ${incomplete}건 있습니다.` : "오늘 예정된 중요 일정이 없습니다.";
 }
 
-function loadItems(key) {
-  const raw = localStorage.getItem(key);
-  return raw ? JSON.parse(raw) : [];
-}
-
-function saveItems(key, items) {
-  localStorage.setItem(key, JSON.stringify(items));
-}
+/* ---------- Watchlist ---------- */
 
 const watchlistForm = document.getElementById("watchlist-form");
 const watchlistInput = document.getElementById("watchlist-input");
@@ -309,13 +483,20 @@ tickerSearchForm.addEventListener("submit", (e) => {
   searchTicker(query);
 });
 
+/* ---------- Memo ---------- */
+
 const memoNotesListEl = document.getElementById("memo-notes-list");
 const memoInputEl = document.getElementById("memo-input");
 const memoSaveBtn = document.getElementById("memo-save-btn");
 
-function renderMemos() {
-  const notes = loadItems(MEMO_KEY);
+async function renderMemos() {
+  const { data: notes, error } = await supabaseClient
+    .from("memos")
+    .select("id, text")
+    .order("created_at", { ascending: true });
+
   memoNotesListEl.innerHTML = "";
+  if (error || !notes) return;
 
   notes.forEach((note) => {
     const noteEl = document.createElement("div");
@@ -325,9 +506,8 @@ function renderMemos() {
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "memo-delete";
     deleteBtn.textContent = "✕";
-    deleteBtn.addEventListener("click", () => {
-      const updated = loadItems(MEMO_KEY).filter((n) => n.id !== note.id);
-      saveItems(MEMO_KEY, updated);
+    deleteBtn.addEventListener("click", async () => {
+      await supabaseClient.from("memos").delete().eq("id", note.id);
       renderMemos();
     });
 
@@ -336,17 +516,17 @@ function renderMemos() {
   });
 }
 
-memoSaveBtn.addEventListener("click", () => {
+memoSaveBtn.addEventListener("click", async () => {
   const text = memoInputEl.value.trim();
   if (!text) return;
 
-  const notes = loadItems(MEMO_KEY);
-  notes.push({ id: Date.now().toString(), text });
-  saveItems(MEMO_KEY, notes);
+  await supabaseClient.from("memos").insert({ text });
 
   memoInputEl.value = "";
   renderMemos();
 });
+
+/* ---------- To Do calendar ---------- */
 
 const calendarGridEl = document.getElementById("calendar-grid");
 const calendarMonthLabelEl = document.getElementById("calendar-month-label");
@@ -378,17 +558,6 @@ function formatDateLabel(dateKey) {
   return `${year}년 ${month}월 ${day}일 (${days[dow]})`;
 }
 
-function loadChecklistData() {
-  const raw = localStorage.getItem(CHECKLIST_KEY);
-  if (!raw) return {};
-  const parsed = JSON.parse(raw);
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-}
-
-function saveChecklistData(data) {
-  localStorage.setItem(CHECKLIST_KEY, JSON.stringify(data));
-}
-
 function openTodoModal(dateKey) {
   modalDateKey = dateKey;
   todoModalDateLabelEl.textContent = formatDateLabel(dateKey);
@@ -402,23 +571,27 @@ function closeTodoModal() {
   modalDateKey = null;
 }
 
-function getBirthdayCustomers(month, day) {
-  return loadItems(CUSTOMER_KEY).filter((c) => {
-    if (!c.birthday) return false;
-    const bday = new Date(c.birthday);
-    return bday.getMonth() + 1 === month && bday.getDate() === day;
-  });
-}
-
-function renderCalendar() {
+async function renderCalendar() {
   calendarMonthLabelEl.textContent = `${calendarYear}년 ${calendarMonth + 1}월`;
   calendarGridEl.innerHTML = "";
   renderTodayAgenda();
 
-  const data = loadChecklistData();
   const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
   const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
   const todayKey = formatDateKey(todayForCalendar.getFullYear(), todayForCalendar.getMonth(), todayForCalendar.getDate());
+  const firstDateKey = formatDateKey(calendarYear, calendarMonth, 1);
+  const lastDateKey = formatDateKey(calendarYear, calendarMonth, daysInMonth);
+
+  const [{ data: todos }, { data: customers }] = await Promise.all([
+    supabaseClient.from("todos").select("id, date, text, done").gte("date", firstDateKey).lte("date", lastDateKey),
+    supabaseClient.from("customers").select("id, name, birthday, phone"),
+  ]);
+
+  const todosByDate = {};
+  (todos || []).forEach((todo) => {
+    if (!todosByDate[todo.date]) todosByDate[todo.date] = [];
+    todosByDate[todo.date].push(todo);
+  });
 
   for (let i = 0; i < firstDay; i++) {
     const blank = document.createElement("div");
@@ -453,28 +626,39 @@ function renderCalendar() {
     const todosEl = document.createElement("ul");
     todosEl.className = "calendar-day-todos";
 
-    const birthdays = getBirthdayCustomers(calendarMonth + 1, day);
+    const birthdays = (customers || []).filter((c) => {
+      if (!c.birthday) return false;
+      const bday = new Date(c.birthday);
+      return bday.getMonth() + 1 === calendarMonth + 1 && bday.getDate() === day;
+    });
     birthdays.forEach((customer) => {
       const li = document.createElement("li");
       li.className = "calendar-birthday-item";
-      li.textContent = `🎂 ${customer.name}`;
+
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = `🎂 ${customer.name}`;
+
+      const phoneBtn = document.createElement("button");
+      phoneBtn.type = "button";
+      phoneBtn.className = "calendar-birthday-phone-btn";
+      phoneBtn.textContent = "📞";
+      phoneBtn.setAttribute("aria-label", "연락처 및 축하 메시지 보기");
+      phoneBtn.addEventListener("click", () => openBirthdayContactModal(customer));
+
+      li.appendChild(nameSpan);
+      li.appendChild(phoneBtn);
       todosEl.appendChild(li);
     });
 
-    const todos = data[dateKey] || [];
-    todos.forEach((item) => {
+    (todosByDate[dateKey] || []).forEach((item) => {
       const li = document.createElement("li");
       li.className = `calendar-todo-item${item.done ? " done" : ""}`;
 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = item.done;
-      checkbox.addEventListener("change", () => {
-        const current = loadChecklistData();
-        current[dateKey] = (current[dateKey] || []).map((i) =>
-          i.id === item.id ? { ...i, done: checkbox.checked } : i
-        );
-        saveChecklistData(current);
+      checkbox.addEventListener("change", async () => {
+        await supabaseClient.from("todos").update({ done: checkbox.checked }).eq("id", item.id);
         renderCalendar();
       });
 
@@ -487,10 +671,8 @@ function renderCalendar() {
       deleteBtn.className = "calendar-todo-delete";
       deleteBtn.textContent = "✕";
       deleteBtn.setAttribute("aria-label", "삭제");
-      deleteBtn.addEventListener("click", () => {
-        const current = loadChecklistData();
-        current[dateKey] = (current[dateKey] || []).filter((i) => i.id !== item.id);
-        saveChecklistData(current);
+      deleteBtn.addEventListener("click", async () => {
+        await supabaseClient.from("todos").delete().eq("id", item.id);
         renderCalendar();
       });
 
@@ -505,16 +687,67 @@ function renderCalendar() {
   }
 }
 
-todoModalForm.addEventListener("submit", (e) => {
+const birthdayContactModalOverlay = document.getElementById("birthday-contact-modal-overlay");
+const birthdayContactModalCloseBtn = document.getElementById("birthday-contact-modal-close-btn");
+const birthdayContactNameEl = document.getElementById("birthday-contact-name");
+const birthdayContactPhoneEl = document.getElementById("birthday-contact-phone");
+const birthdayContactMessageEl = document.getElementById("birthday-contact-message");
+const birthdayContactCopyBtn = document.getElementById("birthday-contact-copy-btn");
+const birthdayContactCopyStatusEl = document.getElementById("birthday-contact-copy-status");
+
+function buildBirthdayMessage(customerName, advisorName, branch) {
+  const introLine =
+    advisorName && branch
+      ? `안녕하세요, ${branch} ${advisorName}입니다.`
+      : advisorName
+      ? `안녕하세요, ${advisorName}입니다.`
+      : "안녕하세요.";
+
+  return [
+    introLine,
+    `${customerName} 고객님, 생신을 진심으로 축하드립니다!`,
+    "앞으로도 건강과 행복이 가득하시길 바랍니다.",
+  ].join("\n");
+}
+
+async function openBirthdayContactModal(customer) {
+  const { data } = await supabaseClient.auth.getUser();
+  const advisorName = data?.user?.user_metadata?.name;
+  const branch = data?.user?.user_metadata?.branch;
+
+  birthdayContactNameEl.textContent = customer.name;
+  birthdayContactPhoneEl.textContent = `연락처: ${formatPhone(customer.phone)}`;
+  birthdayContactMessageEl.value = buildBirthdayMessage(customer.name, advisorName, branch);
+  birthdayContactCopyStatusEl.textContent = "";
+  birthdayContactModalOverlay.classList.remove("hidden");
+}
+
+function closeBirthdayContactModal() {
+  birthdayContactModalOverlay.classList.add("hidden");
+}
+
+birthdayContactModalCloseBtn.addEventListener("click", closeBirthdayContactModal);
+
+birthdayContactModalOverlay.addEventListener("click", (e) => {
+  if (e.target === birthdayContactModalOverlay) closeBirthdayContactModal();
+});
+
+birthdayContactCopyBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(birthdayContactMessageEl.value);
+  } catch (err) {
+    birthdayContactMessageEl.select();
+    document.execCommand("copy");
+  }
+  birthdayContactCopyStatusEl.textContent = "복사되었습니다.";
+});
+
+todoModalForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = todoModalInput.value.trim();
   if (!text || !modalDateKey) return;
 
-  const data = loadChecklistData();
-  const items = data[modalDateKey] || [];
-  items.push({ id: Date.now().toString(), text, done: false });
-  data[modalDateKey] = items;
-  saveChecklistData(data);
+  await supabaseClient.from("todos").insert({ date: modalDateKey, text });
 
   closeTodoModal();
   renderCalendar();
@@ -530,6 +763,11 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!todoModalOverlay.classList.contains("hidden")) closeTodoModal();
   if (!birthdayModalOverlay.classList.contains("hidden")) closeBirthdayModal();
+  if (!signupModalOverlay.classList.contains("hidden")) closeSignupModal();
+  if (!infoModalOverlay.classList.contains("hidden")) closeInfoModal();
+  if (!birthdayContactModalOverlay.classList.contains("hidden")) closeBirthdayContactModal();
+  if (!customerDetailModalOverlay.classList.contains("hidden")) closeCustomerDetailModal();
+  if (!profileModalOverlay.classList.contains("hidden")) closeProfileModal();
 });
 
 calendarPrevBtn.addEventListener("click", () => {
@@ -550,6 +788,8 @@ calendarNextBtn.addEventListener("click", () => {
   renderCalendar();
 });
 
+/* ---------- Customer management ---------- */
+
 const customerForm = document.getElementById("customer-form");
 const customerNameInput = document.getElementById("customer-name");
 const customerBirthdayInput = document.getElementById("customer-birthday");
@@ -560,8 +800,69 @@ const customerOccupationInput = document.getElementById("customer-occupation");
 const customerAumInput = document.getElementById("customer-aum");
 const customerRiskProfileInput = document.getElementById("customer-risk-profile");
 const customerMemoInput = document.getElementById("customer-memo");
+const sectorButtonGroupEl = document.getElementById("sector-button-group");
+const contactButtonGroupEl = document.getElementById("contact-button-group");
+
+const SECTOR_OPTIONS = [
+  "반도체",
+  "IT/플랫폼",
+  "바이오/헬스케어",
+  "2차전지/전기차",
+  "금융",
+  "부동산/리츠",
+  "에너지/친환경",
+  "소비재/유통",
+  "방산/우주항공",
+  "게임/엔터",
+];
+
+const CONTACT_OPTIONS = ["전화", "문자", "메일"];
+
+const selectedSectors = new Set();
+let selectedContact = null;
+
+function renderSectorButtons() {
+  sectorButtonGroupEl.innerHTML = "";
+  SECTOR_OPTIONS.forEach((sector) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sector-btn";
+    btn.textContent = sector;
+    btn.addEventListener("click", () => {
+      if (selectedSectors.has(sector)) {
+        selectedSectors.delete(sector);
+        btn.classList.remove("selected");
+      } else {
+        selectedSectors.add(sector);
+        btn.classList.add("selected");
+      }
+    });
+    sectorButtonGroupEl.appendChild(btn);
+  });
+}
+
+function renderContactButtons() {
+  contactButtonGroupEl.innerHTML = "";
+  CONTACT_OPTIONS.forEach((contact) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sector-btn";
+    btn.textContent = contact;
+    btn.addEventListener("click", () => {
+      const isSelected = selectedContact === contact;
+      contactButtonGroupEl.querySelectorAll(".sector-btn").forEach((b) => b.classList.remove("selected"));
+      selectedContact = isSelected ? null : contact;
+      if (selectedContact) btn.classList.add("selected");
+    });
+    contactButtonGroupEl.appendChild(btn);
+  });
+}
+
+renderSectorButtons();
+renderContactButtons();
 const customerListEl = document.getElementById("customer-list");
 const customerSummaryEl = document.getElementById("customer-summary");
+const customerSearchForm = document.getElementById("customer-search-form");
 const customerSearchInput = document.getElementById("customer-search-input");
 const customerSearchResultsEl = document.getElementById("customer-search-results");
 
@@ -709,6 +1010,18 @@ function formatBirthday(birthday) {
   return `${bday.getMonth() + 1}월 ${bday.getDate()}일`;
 }
 
+function formatPhone(phone) {
+  if (!phone) return "-";
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length === 11) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+  }
+  if (digits.length === 10) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+  return phone;
+}
+
 function calculateAge(birthday) {
   const today = new Date();
   const bday = new Date(birthday);
@@ -729,8 +1042,89 @@ function createConsultationButton(customerId) {
   return btn;
 }
 
-function renderCustomers() {
-  const customers = loadItems(CUSTOMER_KEY);
+async function loadCustomers() {
+  const { data, error } = await supabaseClient
+    .from("customers")
+    .select("id, name, birthday, phone, occupation, aum, risk_profile, memo, interest_sectors, preferred_contact")
+    .order("created_at", { ascending: true });
+  return error ? [] : data;
+}
+
+const customerDetailModalOverlay = document.getElementById("customer-detail-modal-overlay");
+const customerDetailModalCloseBtn = document.getElementById("customer-detail-modal-close-btn");
+const customerDetailNameEl = document.getElementById("customer-detail-name");
+const customerDetailVipBadgeEl = document.getElementById("customer-detail-vip-badge");
+const customerDetailBodyEl = document.getElementById("customer-detail-body");
+const customerDetailConsultationBtn = document.getElementById("customer-detail-consultation-btn");
+
+function openCustomerDetailModal(customer, isVip) {
+  customerDetailNameEl.textContent = customer.name;
+  customerDetailBodyEl.innerHTML = "";
+  customerDetailVipBadgeEl.classList.toggle("hidden", !isVip);
+
+  const lines = [
+    `생일: ${formatBirthday(customer.birthday)} (만 ${calculateAge(customer.birthday)}세)`,
+    `연락처: ${formatPhone(customer.phone)}`,
+    `직업: ${customer.occupation || "-"}`,
+    `투자성향: ${customer.risk_profile || "-"}`,
+    `관심 섹터: ${customer.interest_sectors && customer.interest_sectors.length ? customer.interest_sectors.join(", ") : "-"}`,
+    `선호 연락방식: ${customer.preferred_contact || "-"}`,
+  ];
+
+  lines.forEach((text) => {
+    const p = document.createElement("p");
+    p.className = "customer-detail";
+    p.textContent = text;
+    customerDetailBodyEl.appendChild(p);
+  });
+
+  if (customer.memo) {
+    const memoLine = document.createElement("p");
+    memoLine.className = "customer-memo";
+    memoLine.textContent = `메모: ${customer.memo}`;
+    customerDetailBodyEl.appendChild(memoLine);
+  }
+
+  const aumLine = document.createElement("p");
+  aumLine.className = "customer-detail";
+  aumLine.textContent = `관리자산: ${Number(customer.aum) || 0}억원`;
+  customerDetailBodyEl.appendChild(aumLine);
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.className = "delete-btn";
+  deleteBtn.textContent = "삭제";
+  deleteBtn.addEventListener("click", async () => {
+    await supabaseClient.from("customers").delete().eq("id", customer.id);
+    if (activeConsultationCustomerId === customer.id) {
+      activeConsultationCustomerId = null;
+      renderConsultationTab();
+    }
+    closeCustomerDetailModal();
+    renderCustomers();
+    renderCalendar();
+  });
+  customerDetailBodyEl.appendChild(deleteBtn);
+
+  customerDetailConsultationBtn.onclick = () => {
+    closeCustomerDetailModal();
+    startConsultation(customer.id);
+  };
+
+  customerDetailModalOverlay.classList.remove("hidden");
+}
+
+function closeCustomerDetailModal() {
+  customerDetailModalOverlay.classList.add("hidden");
+}
+
+customerDetailModalCloseBtn.addEventListener("click", closeCustomerDetailModal);
+
+customerDetailModalOverlay.addEventListener("click", (e) => {
+  if (e.target === customerDetailModalOverlay) closeCustomerDetailModal();
+});
+
+async function renderCustomers() {
+  const customers = await loadCustomers();
   customerListEl.innerHTML = "";
 
   const totalAum = customers.reduce((sum, c) => sum + (Number(c.aum) || 0), 0);
@@ -740,6 +1134,14 @@ function renderCustomers() {
     customerListEl.innerHTML = '<li class="empty-message">등록된 고객이 없습니다.</li>';
     return;
   }
+
+  const vipCount = Math.max(1, Math.ceil(customers.length * 0.1));
+  const vipIds = new Set(
+    [...customers]
+      .sort((a, b) => (Number(b.aum) || 0) - (Number(a.aum) || 0))
+      .slice(0, vipCount)
+      .map((c) => c.id)
+  );
 
   const sorted = customers
     .map((c) => ({ ...c, dday: daysUntilBirthday(c.birthday) }))
@@ -754,8 +1156,9 @@ function renderCustomers() {
     top.className = "customer-card-top";
 
     const nameSpan = document.createElement("span");
-    nameSpan.className = "customer-name";
+    nameSpan.className = "customer-name customer-name-toggle";
     nameSpan.textContent = customer.name;
+    nameSpan.addEventListener("click", () => openCustomerDetailModal(customer, vipIds.has(customer.id)));
 
     const badge = document.createElement("span");
     badge.className = "birthday-badge";
@@ -765,66 +1168,12 @@ function renderCustomers() {
 
     top.appendChild(nameSpan);
     top.appendChild(badge);
-
-    const birthdayLine = document.createElement("p");
-    birthdayLine.className = "customer-detail";
-    birthdayLine.textContent = `생일: ${formatBirthday(customer.birthday)}`;
-
-    const phoneLine = document.createElement("p");
-    phoneLine.className = "customer-detail";
-    phoneLine.textContent = `연락처: ${customer.phone || "-"}`;
-
-    const occupationLine = document.createElement("p");
-    occupationLine.className = "customer-detail";
-    occupationLine.textContent = `직업: ${customer.occupation || "-"}`;
-
-    const aumLine = document.createElement("p");
-    aumLine.className = "customer-detail";
-    aumLine.textContent = `관리자산: ${Number(customer.aum) || 0}억원`;
-
-    const riskProfileLine = document.createElement("p");
-    riskProfileLine.className = "customer-detail";
-    riskProfileLine.textContent = `투자성향: ${customer.riskProfile || "-"}`;
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className = "delete-btn";
-    deleteBtn.textContent = "삭제";
-    deleteBtn.addEventListener("click", () => {
-      const updated = loadItems(CUSTOMER_KEY).filter((c) => c.id !== customer.id);
-      saveItems(CUSTOMER_KEY, updated);
-      if (activeConsultationCustomerId === customer.id) {
-        activeConsultationCustomerId = null;
-        renderConsultationTab();
-      }
-      renderCustomers();
-      renderCalendar();
-    });
-
     li.appendChild(top);
-    li.appendChild(birthdayLine);
-    li.appendChild(phoneLine);
-    li.appendChild(occupationLine);
-    li.appendChild(aumLine);
-    li.appendChild(riskProfileLine);
-
-    if (customer.memo) {
-      const memoLine = document.createElement("p");
-      memoLine.className = "customer-memo";
-      memoLine.textContent = `메모: ${customer.memo}`;
-      li.appendChild(memoLine);
-    }
-
-    const ageLine = document.createElement("p");
-    ageLine.className = "customer-age";
-    ageLine.textContent = `만 ${calculateAge(customer.birthday)}세`;
-    li.appendChild(ageLine);
-
-    li.appendChild(deleteBtn);
     customerListEl.appendChild(li);
   });
 }
 
-customerForm.addEventListener("submit", (e) => {
+customerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
   if (!customerBirthdayInput.value) {
@@ -833,32 +1182,36 @@ customerForm.addEventListener("submit", (e) => {
   }
 
   const customer = {
-    id: Date.now().toString(),
     name: customerNameInput.value.trim(),
     birthday: customerBirthdayInput.value,
     phone: customerPhoneInput.value.trim(),
     occupation: customerOccupationInput.value.trim(),
     aum: customerAumInput.value ? Number(customerAumInput.value) : 0,
-    riskProfile: customerRiskProfileInput.value,
+    risk_profile: customerRiskProfileInput.value,
     memo: customerMemoInput.value.trim(),
+    interest_sectors: Array.from(selectedSectors),
+    preferred_contact: selectedContact,
   };
 
-  const customers = loadItems(CUSTOMER_KEY);
-  customers.push(customer);
-  saveItems(CUSTOMER_KEY, customers);
+  await supabaseClient.from("customers").insert(customer);
 
   customerForm.reset();
+  selectedSectors.clear();
+  selectedContact = null;
+  sectorButtonGroupEl.querySelectorAll(".sector-btn.selected").forEach((btn) => btn.classList.remove("selected"));
+  contactButtonGroupEl.querySelectorAll(".sector-btn.selected").forEach((btn) => btn.classList.remove("selected"));
   renderCustomers();
   renderCalendar();
 });
 
-customerSearchInput.addEventListener("input", () => {
+async function runCustomerSearch() {
   const query = customerSearchInput.value.trim().toLowerCase();
   customerSearchResultsEl.innerHTML = "";
 
   if (!query) return;
 
-  const matches = loadItems(CUSTOMER_KEY).filter((c) => c.name.toLowerCase().includes(query));
+  const customers = await loadCustomers();
+  const matches = customers.filter((c) => c.name.toLowerCase().includes(query));
 
   if (matches.length === 0) {
     customerSearchResultsEl.innerHTML = '<li class="empty-message">일치하는 고객이 없습니다.</li>';
@@ -876,7 +1229,16 @@ customerSearchInput.addEventListener("input", () => {
     li.appendChild(createConsultationButton(customer.id));
     customerSearchResultsEl.appendChild(li);
   });
+}
+
+customerSearchInput.addEventListener("input", runCustomerSearch);
+
+customerSearchForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  runCustomerSearch();
 });
+
+/* ---------- Consultation records ---------- */
 
 let activeConsultationCustomerId = null;
 
@@ -890,17 +1252,6 @@ const consultationLogForm = document.getElementById("consultation-log-form");
 const consultationLogDateInput = document.getElementById("consultation-log-date");
 const consultationLogNoteInput = document.getElementById("consultation-log-note");
 const consultationLogListEl = document.getElementById("consultation-log-list");
-
-function loadConsultationLogs() {
-  const raw = localStorage.getItem(CONSULTATION_KEY);
-  if (!raw) return {};
-  const parsed = JSON.parse(raw);
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-}
-
-function saveConsultationLogs(data) {
-  localStorage.setItem(CONSULTATION_KEY, JSON.stringify(data));
-}
 
 function startConsultation(customerId) {
   activeConsultationCustomerId = customerId;
@@ -934,11 +1285,16 @@ function renderProductList(listEl, products, isUnsuitable) {
   });
 }
 
-function renderConsultationLogs(customerId) {
-  const logs = (loadConsultationLogs()[customerId] || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+async function renderConsultationLogs(customerId) {
+  const { data: logs } = await supabaseClient
+    .from("consultation_logs")
+    .select("id, date, note")
+    .eq("customer_id", customerId)
+    .order("date", { ascending: false });
+
   consultationLogListEl.innerHTML = "";
 
-  if (logs.length === 0) {
+  if (!logs || logs.length === 0) {
     consultationLogListEl.innerHTML = '<li class="empty-message">등록된 상담 이력이 없습니다.</li>';
     return;
   }
@@ -959,10 +1315,8 @@ function renderConsultationLogs(customerId) {
     deleteBtn.type = "button";
     deleteBtn.className = "delete-btn";
     deleteBtn.textContent = "삭제";
-    deleteBtn.addEventListener("click", () => {
-      const data = loadConsultationLogs();
-      data[customerId] = (data[customerId] || []).filter((l) => l.id !== log.id);
-      saveConsultationLogs(data);
+    deleteBtn.addEventListener("click", async () => {
+      await supabaseClient.from("consultation_logs").delete().eq("id", log.id);
       renderConsultationLogs(customerId);
     });
 
@@ -973,10 +1327,18 @@ function renderConsultationLogs(customerId) {
   });
 }
 
-function renderConsultationTab() {
-  const customer = activeConsultationCustomerId
-    ? loadItems(CUSTOMER_KEY).find((c) => c.id === activeConsultationCustomerId)
-    : null;
+async function renderConsultationTab() {
+  if (!activeConsultationCustomerId) {
+    consultationEmptyEl.classList.remove("hidden");
+    consultationContentEl.classList.add("hidden");
+    return;
+  }
+
+  const { data: customer } = await supabaseClient
+    .from("customers")
+    .select("id, name, birthday, occupation, risk_profile")
+    .eq("id", activeConsultationCustomerId)
+    .maybeSingle();
 
   if (!customer) {
     activeConsultationCustomerId = null;
@@ -989,9 +1351,9 @@ function renderConsultationTab() {
   consultationContentEl.classList.remove("hidden");
 
   consultationCustomerNameEl.textContent = customer.name;
-  consultationCustomerMetaEl.textContent = `만 ${calculateAge(customer.birthday)}세 · ${customer.occupation || "직업 미입력"} · 투자성향: ${customer.riskProfile || "미입력"}`;
+  consultationCustomerMetaEl.textContent = `만 ${calculateAge(customer.birthday)}세 · ${customer.occupation || "직업 미입력"} · 투자성향: ${customer.risk_profile || "미입력"}`;
 
-  const riskLevel = RISK_PROFILES.indexOf(customer.riskProfile) + 1;
+  const riskLevel = RISK_PROFILES.indexOf(customer.risk_profile) + 1;
   const unsuitable = INVESTMENT_PRODUCTS.filter((p) => p.riskLevel > riskLevel);
   const suitable = INVESTMENT_PRODUCTS.filter((p) => p.riskLevel <= riskLevel);
 
@@ -1003,7 +1365,7 @@ function renderConsultationTab() {
   renderConsultationLogs(customer.id);
 }
 
-consultationLogForm.addEventListener("submit", (e) => {
+consultationLogForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!activeConsultationCustomerId) return;
 
@@ -1011,19 +1373,22 @@ consultationLogForm.addEventListener("submit", (e) => {
   const note = consultationLogNoteInput.value.trim();
   if (!date || !note) return;
 
-  const data = loadConsultationLogs();
-  const logs = data[activeConsultationCustomerId] || [];
-  logs.push({ id: Date.now().toString(), date, note });
-  data[activeConsultationCustomerId] = logs;
-  saveConsultationLogs(data);
+  await supabaseClient
+    .from("consultation_logs")
+    .insert({ customer_id: activeConsultationCustomerId, date, note });
 
   consultationLogNoteInput.value = "";
   renderConsultationLogs(activeConsultationCustomerId);
 });
 
-renderDateAndGreeting();
-renderWatchlist();
-renderMemos();
-renderCalendar();
-renderCustomers();
-renderConsultationTab();
+/* ---------- App init (called after login) ---------- */
+
+function initApp() {
+  switchTab("watchlist");
+  renderDateAndGreeting();
+  renderWatchlist();
+  renderMemos();
+  renderCalendar();
+  renderCustomers();
+  renderConsultationTab();
+}

@@ -10,22 +10,79 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <p id="today-date" class="date"></p>
-      <h1 id="greeting" class="greeting"></h1>
-      <p id="today-agenda" class="today-agenda"></p>
-      <nav class="main-nav">
-        <button class="nav-btn active" data-tab="watchlist"><span class="nav-icon" aria-hidden="true">●</span>관심종목</button>
-        <button class="nav-btn" data-tab="memo"><span class="nav-icon" aria-hidden="true">●</span>메모</button>
-        <button class="nav-btn" data-tab="checklist"><span class="nav-icon" aria-hidden="true">●</span>To Do</button>
-        <button class="nav-btn" data-tab="customers"><span class="nav-icon" aria-hidden="true">●</span>고객관리</button>
-        <button class="nav-btn" data-tab="consultation"><span class="nav-icon" aria-hidden="true">●</span>상담기록</button>
-      </nav>
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-box">
+      <h1>PB ASSISTANT</h1>
+      <p class="auth-subtitle">간편하고 꼼꼼하게 나만의 고객을 관리하세요</p>
+      <form id="auth-form" class="auth-form">
+        <input type="email" id="auth-email" placeholder="이메일" autocomplete="email" required>
+        <input type="password" id="auth-password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" minlength="6" required>
+        <button type="submit" id="auth-submit-btn">로그인</button>
+      </form>
+      <button type="button" id="auth-toggle-btn" class="auth-toggle-btn">계정이 없으신가요? <span class="auth-toggle-highlight">회원가입</span></button>
+      <p id="auth-message" class="auth-message"></p>
     </div>
-  </header>
+  </div>
 
-  <main class="layout">
+  <div id="signup-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <button type="button" id="signup-modal-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
+      <h3 class="modal-date-label">회원가입</h3>
+      <form id="signup-form" class="auth-form">
+        <input type="text" id="signup-name" placeholder="이름" autocomplete="name" required>
+        <input type="text" id="signup-branch" placeholder="근무지점" autocomplete="off" required>
+        <input type="email" id="signup-email" placeholder="이메일" autocomplete="email" required>
+        <input type="password" id="signup-password" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" minlength="6" required>
+        <button type="submit">회원가입</button>
+      </form>
+      <p id="signup-message" class="auth-message"></p>
+    </div>
+  </div>
+
+  <div id="info-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <button type="button" id="info-modal-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
+      <p id="info-modal-message" class="info-modal-message"></p>
+      <button type="button" id="info-modal-ok-btn" class="info-modal-ok-btn">확인</button>
+    </div>
+  </div>
+
+  <div id="profile-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <button type="button" id="profile-modal-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
+      <h3 class="modal-date-label">프로필 설정</h3>
+      <form id="profile-form" class="auth-form">
+        <input type="text" id="profile-name" placeholder="이름" autocomplete="name" required>
+        <input type="text" id="profile-branch" placeholder="근무지점" autocomplete="off" required>
+        <button type="submit">저장</button>
+      </form>
+      <p id="profile-message" class="auth-message"></p>
+    </div>
+  </div>
+
+  <div id="app-root" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-top-row">
+          <p id="today-date" class="date"></p>
+          <div class="topbar-top-actions">
+            <button type="button" id="profile-settings-btn" class="logout-btn">프로필 설정</button>
+            <button type="button" id="logout-btn" class="logout-btn">로그아웃</button>
+          </div>
+        </div>
+        <h1 id="greeting" class="greeting"></h1>
+        <p id="today-agenda" class="today-agenda"></p>
+        <nav class="main-nav">
+          <button class="nav-btn active" data-tab="watchlist"><span class="nav-icon" aria-hidden="true">●</span>관심종목</button>
+          <button class="nav-btn" data-tab="memo"><span class="nav-icon" aria-hidden="true">●</span>메모</button>
+          <button class="nav-btn" data-tab="checklist"><span class="nav-icon" aria-hidden="true">●</span>To Do</button>
+          <button class="nav-btn" data-tab="customers"><span class="nav-icon" aria-hidden="true">●</span>고객관리</button>
+          <button class="nav-btn" data-tab="consultation"><span class="nav-icon" aria-hidden="true">●</span>상담기록</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="layout">
     <section id="tab-watchlist" class="tab active">
       <div class="panel area-watchlist">
         <div class="panel-header">
@@ -73,7 +130,8 @@
       <div id="calendar-grid" class="calendar-grid"></div>
     </section>
 
-    <section id="tab-customers" class="panel tab customer-panel area-customers">
+    <section id="tab-customers" class="tab customer-panel">
+      <div class="panel area-customers">
       <h2>고객관리</h2>
       <form id="customer-form" class="customer-form">
         <div class="form-row">
@@ -112,19 +170,32 @@
           </select>
         </div>
         <div class="form-row">
+          <label>관심 섹터</label>
+          <div id="sector-button-group" class="sector-button-group"></div>
+        </div>
+        <div class="form-row">
+          <label>선호 연락방식</label>
+          <div id="contact-button-group" class="sector-button-group"></div>
+        </div>
+        <div class="form-row">
           <label for="customer-memo">메모</label>
           <input type="text" id="customer-memo" placeholder="예: 채권 선호, 매월 1주 상담" autocomplete="off">
         </div>
         <button type="submit">고객 등록</button>
       </form>
-
-      <div class="customer-search-row">
-        <input type="text" id="customer-search-input" placeholder="고객 이름으로 검색" autocomplete="off">
       </div>
-      <ul id="customer-search-results" class="customer-search-results"></ul>
 
-      <p id="customer-summary" class="customer-summary"></p>
-      <ul id="customer-list" class="customer-list"></ul>
+      <div class="panel area-customers">
+        <h2>고객 검색</h2>
+        <form id="customer-search-form" class="customer-search-row">
+          <input type="text" id="customer-search-input" placeholder="고객 이름으로 검색" autocomplete="off">
+          <button type="submit">Enter</button>
+        </form>
+        <ul id="customer-search-results" class="customer-search-results"></ul>
+
+        <p id="customer-summary" class="customer-summary"></p>
+        <ul id="customer-list" class="customer-list"></ul>
+      </div>
     </section>
 
     <section id="tab-consultation" class="panel tab area-consultation">
@@ -190,6 +261,33 @@
         </div>
         <div id="birthday-day-grid" class="birthday-day-grid"></div>
       </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="birthday-contact-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <button type="button" id="birthday-contact-modal-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
+      <h3 id="birthday-contact-name" class="modal-date-label"></h3>
+      <p id="birthday-contact-phone" class="customer-detail"></p>
+      <p class="birthday-message-label">추천 축하 메시지</p>
+      <textarea id="birthday-contact-message" class="birthday-message-textarea" readonly></textarea>
+      <button type="button" id="birthday-contact-copy-btn" class="birthday-copy-btn">메시지 복사</button>
+      <p id="birthday-contact-copy-status" class="birthday-copy-status"></p>
+    </div>
+  </div>
+
+  <div id="customer-detail-modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <button type="button" id="customer-detail-modal-close-btn" class="modal-close-btn" aria-label="닫기">✕</button>
+      <div class="customer-detail-modal-header">
+        <div class="customer-detail-title">
+          <span id="customer-detail-vip-badge" class="vip-badge hidden">우수고객</span>
+          <h3 id="customer-detail-name" class="customer-detail-name"></h3>
+        </div>
+        <button type="button" id="customer-detail-consultation-btn" class="consultation-start-btn">상담시작</button>
+      </div>
+      <div id="customer-detail-body"></div>
     </div>
   </div>
 
