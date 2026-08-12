@@ -2,6 +2,10 @@
   box-sizing: border-box;
 }
 
+.hidden {
+  display: none;
+}
+
 :root {
   /* Color system (adapted from DESIGN.md) */
   --color-starbucks-green: #006241;
@@ -71,11 +75,18 @@ body {
 }
 
 .topbar .greeting {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 4px;
   font-size: 2.2rem;
   font-weight: 600;
   letter-spacing: -0.16px;
   color: var(--color-starbucks-green);
+}
+
+.today-agenda {
+  margin: 0 0 var(--space-3);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--color-gold);
 }
 
 .main-nav {
@@ -141,12 +152,50 @@ body {
   border-top: 4px solid var(--color-green-accent);
 }
 
+.panel + .panel {
+  margin-top: var(--space-3);
+}
+
 .panel h2 {
   margin: 0 0 var(--space-3);
   font-size: 2rem;
   font-weight: 400;
   letter-spacing: -0.16px;
   color: var(--color-text);
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.panel-header h2 {
+  margin: 0;
+}
+
+.watchlist-refresh-all-btn {
+  padding: 7px 16px;
+  border: 1px solid var(--color-green-accent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-green-accent);
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.watchlist-refresh-all-btn:hover {
+  background: var(--color-green-light);
+}
+
+.watchlist-refresh-all-btn:active {
+  transform: scale(0.95);
 }
 
 .tab {
@@ -356,6 +405,13 @@ body {
   overflow-wrap: break-word;
 }
 
+.stock-ticker {
+  margin-left: 6px;
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--color-text-soft);
+}
+
 .card-actions {
   display: flex;
   flex-wrap: wrap;
@@ -372,27 +428,6 @@ body {
 
 .price-check-btn:hover {
   text-decoration: underline;
-}
-
-.update-price-btn {
-  font-size: 1.2rem;
-  padding: 5px 14px;
-  border: 1px solid var(--color-green-accent);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-green-accent);
-  font-family: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.update-price-btn:hover {
-  background: var(--color-green-light);
-}
-
-.update-price-btn:active {
-  transform: scale(0.95);
 }
 
 .price-info {
@@ -413,37 +448,6 @@ body {
 
 .price-info .price-error {
   color: var(--color-text-soft);
-}
-
-.api-key-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.api-key-row label {
-  font-size: 1.2rem;
-  color: var(--color-text-soft);
-  white-space: nowrap;
-}
-
-.api-key-row input {
-  flex: 1;
-  min-width: 160px;
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 1.3rem;
-}
-
-.api-key-link {
-  font-size: 1.2rem;
-  color: var(--color-green-accent);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .check-list li {
@@ -506,6 +510,348 @@ textarea {
   color: var(--color-text-soft);
   font-size: 1.3rem;
   padding: var(--space-2) 0;
+}
+
+.ticker-search-results {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ticker-search-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-neutral-cool);
+}
+
+.ticker-search-info {
+  font-size: 1.3rem;
+  overflow-wrap: break-word;
+}
+
+.ticker-search-item button {
+  padding: 5px 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-green-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ticker-search-item button:hover {
+  background: var(--color-starbucks-green);
+}
+
+/* Calendar (To Do) */
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.calendar-nav-btn {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-green-uplift);
+  border-radius: var(--radius-pill);
+  width: 32px;
+  height: 32px;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.calendar-nav-btn:hover {
+  background: var(--color-green-light);
+}
+
+.calendar-month-label {
+  font-size: 1.6rem;
+  font-weight: 600;
+  min-width: 100px;
+  text-align: center;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 1.2rem;
+  color: var(--color-text-soft);
+  margin-bottom: 4px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: var(--space-3);
+}
+
+.calendar-panel {
+  max-width: 760px;
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 70px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-neutral-cool);
+  padding: 4px;
+}
+
+.calendar-day-empty {
+  border: none;
+  background: transparent;
+}
+
+.calendar-day.today {
+  border-color: var(--color-green-uplift);
+}
+
+.calendar-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-day.today .calendar-day-number {
+  font-weight: 700;
+  color: var(--color-green-uplift);
+}
+
+.calendar-day-number {
+  font-size: 1.2rem;
+}
+
+.calendar-add-btn {
+  border: none;
+  background: transparent;
+  color: var(--color-green-uplift);
+  font-size: 1.4rem;
+  line-height: 1;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.calendar-add-btn:hover {
+  color: var(--color-starbucks-green);
+}
+
+.calendar-day-todos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calendar-birthday-item {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-gold);
+  overflow-wrap: break-word;
+}
+
+.calendar-todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 1rem;
+}
+
+.calendar-todo-item input[type="checkbox"] {
+  margin: 2px 0 0;
+  flex-shrink: 0;
+}
+
+.calendar-todo-text {
+  flex: 1;
+  overflow-wrap: break-word;
+}
+
+.calendar-todo-item.done .calendar-todo-text {
+  text-decoration: line-through;
+  color: var(--color-text-soft);
+}
+
+.calendar-todo-delete {
+  border: none;
+  background: transparent;
+  color: var(--color-text-soft);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.calendar-todo-delete:hover {
+  color: var(--color-red);
+}
+
+/* To Do modal */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: var(--space-3);
+}
+
+.modal-overlay.hidden {
+  display: none;
+}
+
+.modal-box {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-4);
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--color-text-soft);
+  cursor: pointer;
+  font-size: 1.4rem;
+}
+
+.modal-close-btn:hover {
+  color: var(--color-red);
+}
+
+.modal-date-label {
+  margin: 0 0 var(--space-3);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-green-uplift);
+  padding-right: var(--space-4);
+}
+
+/* Birthday input & picker */
+
+.birthday-input-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.birthday-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1.4rem;
+}
+
+.birthday-picker-btn {
+  padding: 9px 14px;
+  border: 1px solid var(--color-house-green);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-house-green);
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.birthday-picker-btn:hover {
+  background: var(--color-green-light);
+}
+
+.birthday-step.hidden {
+  display: none;
+}
+
+.birthday-step-label {
+  margin: 0 0 var(--space-2);
+  font-size: 1.3rem;
+  color: var(--color-text-soft);
+}
+
+.birthday-option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.birthday-option-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-cool);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.birthday-option-btn:hover {
+  background: var(--color-green-light);
+  border-color: var(--color-green-accent);
+}
+
+.birthday-day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.birthday-day-btn {
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-neutral-cool);
+  font-family: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.birthday-day-btn:hover {
+  background: var(--color-green-light);
+}
+
+.birthday-day-empty {
+  border: none;
+  background: transparent;
+  cursor: default;
 }
 
 /* Customer management */
@@ -621,6 +967,157 @@ textarea {
   font-size: 1.2rem;
   color: var(--color-text-soft);
   margin: 4px 0 0;
+  overflow-wrap: break-word;
+}
+
+.customer-age {
+  font-size: 1.2rem;
+  color: var(--color-house-green);
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+
+/* Customer search */
+
+.customer-search-row {
+  margin-bottom: var(--space-2);
+}
+
+.customer-search-row input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1.4rem;
+}
+
+.customer-search-results {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.customer-search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--color-gold);
+  border-radius: 8px;
+  background: var(--color-gold-lightest);
+  font-size: 1.4rem;
+}
+
+.consultation-start-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-house-green);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.consultation-start-btn:hover {
+  background: var(--color-green-uplift);
+}
+
+/* Consultation record tab */
+
+.area-consultation {
+  border-top-color: var(--color-house-green);
+}
+
+.consultation-customer-info h3 {
+  margin: 0 0 4px;
+  font-size: 1.8rem;
+}
+
+.consultation-customer-info {
+  margin-bottom: var(--space-3);
+}
+
+.consultation-section-title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.consultation-product-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.consultation-product-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-neutral-cool);
+  font-size: 1.3rem;
+}
+
+.consultation-product-item.unsuitable {
+  border-color: var(--color-red);
+  background: #fdecea;
+}
+
+.consultation-product-badge {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-text-soft);
+  white-space: nowrap;
+}
+
+.consultation-product-item.unsuitable .consultation-product-badge {
+  color: var(--color-red);
+}
+
+.consultation-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.consultation-log-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-neutral-cool);
+}
+
+.consultation-log-date {
+  font-size: 1.2rem;
+  color: var(--color-text-soft);
+  white-space: nowrap;
+}
+
+.consultation-log-note {
+  flex: 1;
+  font-size: 1.3rem;
   overflow-wrap: break-word;
 }
 
